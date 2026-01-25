@@ -2,6 +2,8 @@ const Razorpay = require("razorpay");
 const crypto = require("crypto");
 const router = require("express").Router();
 const Order = require("../models/order");
+const sendMail = require("../utils/sendmail");
+const { customerTemplate, adminTemplate } = require("../utils/emailTemplate");
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -44,13 +46,31 @@ router.post("/verify-payment", async (req, res) => {
   }
 
   // ✅ Save order
-  await Order.create({
+  const order = await Order.create({
     razorpayOrderId: razorpay_order_id,
     razorpayPaymentId: razorpay_payment_id,
     amount,
     customer,
     items,
     status: "paid",
+  });
+  console.log(
+    "🧾 SAVED ORDER CUSTOMIZATIONS:",
+    JSON.stringify(order.items[0].customizations, null, 2),
+  );
+
+  // 📧 Send customer email
+  await sendMail({
+    to: customer.email,
+    subject: "Your Gilded Glow Order is Confirmed ✨",
+    html: customerTemplate(order),
+  });
+
+  // 📧 Send admin email
+  await sendMail({
+    to: process.env.ADMIN_EMAIL,
+    subject: "New Order Received – Gilded Glow",
+    html: adminTemplate(order),
   });
 
   res.json({ success: true });

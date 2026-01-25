@@ -22,6 +22,15 @@ const OrderSchema = new mongoose.Schema(
         name: String,
         price: Number,
         quantity: Number,
+
+        customizations: [
+          {
+            id: String,
+            name: String,
+            price: Number,
+          },
+        ],
+
         customizationsTotal: Number,
       },
     ],

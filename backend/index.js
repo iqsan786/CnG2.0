@@ -10,6 +10,10 @@ const paymentRoutes = require("./routes/payment");
 const app = express();
 app.use(cors());
 app.use(express.json());
+const authRoutes = require("./routes/auth");
+app.use("/api/auth", authRoutes);
+const webhookRoutes = require("./routes/webhook");
+app.use("/api/payment/webhook", webhookRoutes);
 
 app.use("/api/payment", paymentRoutes);
 
