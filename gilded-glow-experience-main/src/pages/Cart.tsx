@@ -1,0 +1,297 @@
+import { Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import {
+  ShoppingBag,
+  Minus,
+  Plus,
+  Trash2,
+  Music,
+  Quote,
+  Gift,
+  Sparkles,
+  LucideIcon,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import { useStore } from "@/contexts/StoreContext";
+import { useAuth } from "@/contexts/Authcontext";
+
+import candle1 from "@/assets/candle-1.jpg";
+import candle2 from "@/assets/candle-2.jpg";
+import candle3 from "@/assets/candle-3.jpg";
+import candle4 from "@/assets/candle-4.jpg";
+
+const imageMap: Record<string, string> = {
+  "/candle-1.jpg": candle1,
+  "/candle-2.jpg": candle2,
+  "/candle-3.jpg": candle3,
+  "/candle-4.jpg": candle4,
+};
+
+const customizationLabels: Record<string, { name: string; icon: LucideIcon }> =
+{
+  spotify: { name: "Spotify Card", icon: Music },
+  quotes: { name: "Quotes Card", icon: Quote },
+  giftbox: { name: "Premium Gift Box", icon: Gift },
+};
+
+const Cart = () => {
+  const { cart, removeFromCart, updateQuantity, cartTotal } = useStore();
+  const { user } = useAuth();
+
+  // Calculate total including customizations
+  const customizationsTotal = cart.reduce((total, item) => {
+    return total + ((item as any).customizationsTotal || 0) * item.quantity;
+  }, 0);
+
+  const deliveryFee = cartTotal >= 1000 ? 0 : 40;
+  const grandTotal = cartTotal + customizationsTotal + deliveryFee;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+
+      <main className="pt-32 pb-24 px-6">
+        <div className="container mx-auto max-w-6xl">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            className="text-center mb-16"
+          >
+            <h1 className="text-4xl md:text-5xl font-light tracking-[0.15em] text-primary mb-4">
+              Your Cart
+            </h1>
+            <div className="luxury-divider mt-6" />
+          </motion.div>
+
+          {cart.length === 0 ? (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8 }}
+              className="text-center py-16"
+            >
+              <ShoppingBag size={64} className="mx-auto text-primary/30 mb-8" />
+              <p className="text-xl text-foreground/60 font-light mb-8">
+                Your cart is empty. Let's fill it with warmth.
+              </p>
+              <Link to="/shop">
+                <Button variant="luxuryOutline" size="lg">
+                  Shop Candles
+                </Button>
+              </Link>
+            </motion.div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+              {/* Cart Items */}
+              <div className="lg:col-span-2 space-y-6">
+                {cart.map((item, index) => {
+                  const imageSrc = item.image?.startsWith("http")
+                    ? item.image
+                    : imageMap[item.image] || candle1;
+
+                  const itemCustomizations = (item as any).customizations || [];
+                  const itemCustomizationsTotal =
+                    (item as any).customizationsTotal || 0;
+                  const itemTotal =
+                    (item.price + itemCustomizationsTotal) * item.quantity;
+
+                  return (
+                    <motion.div
+                      key={item.id}
+                      initial={{ opacity: 0, x: -30 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.6, delay: index * 0.1 }}
+                      className="luxury-card p-6"
+                    >
+                      <div className="flex gap-6">
+                        <Link to={`/product/${item.id}`} className="shrink-0">
+                          <div className="w-24 h-24 overflow-hidden rounded-sm">
+                            <img
+                              src={imageSrc}
+                              alt={item.name}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        </Link>
+                        <div className="flex-1">
+                          <h3 className="text-lg font-light tracking-[0.1em] text-primary mb-1">
+                            {(item as any).selectedFragrance || item.fragrance}
+                          </h3>
+                          <p className="text-foreground/60 text-sm font-light mb-1">
+                            ₹{(item.price || 0).toLocaleString()}
+                          </p>
+
+                          {(item as any).selectedFragrance && (
+                            <p className="text-xs text-foreground/50 font-light mb-2">
+                              Fragrance: {(item as any).selectedFragrance}
+                            </p>
+                          )}
+
+                          {/* Selected Customizations (Read-only) */}
+                          {itemCustomizations.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mb-3">
+                              {itemCustomizations.map((custId: string) => {
+                                const cust = customizationLabels[custId];
+                                if (!cust) return null;
+                                const IconComponent = cust.icon;
+                                return (
+                                  <div
+                                    key={custId}
+                                    className="flex items-center gap-1.5 px-2 py-1 bg-primary/10 border border-primary/20 rounded-sm text-xs"
+                                  >
+                                    <IconComponent
+                                      size={12}
+                                      className="text-primary"
+                                    />
+                                    <span className="text-foreground/70 font-light">
+                                      {cust.name}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 border border-primary/20 rounded-sm">
+                              <button
+                                onClick={() =>
+                                  updateQuantity(item.id, item.quantity - 1)
+                                }
+                                className="p-2 hover:bg-primary/10 transition-colors"
+                              >
+                                <Minus size={14} className="text-primary" />
+                              </button>
+                              <span className="w-8 text-center text-foreground/80">
+                                {item.quantity}
+                              </span>
+                              <button
+                                onClick={() =>
+                                  updateQuantity(item.id, item.quantity + 1)
+                                }
+                                className="p-2 hover:bg-primary/10 transition-colors"
+                              >
+                                <Plus size={14} className="text-primary" />
+                              </button>
+                            </div>
+                            <button
+                              onClick={() => removeFromCart(item.id)}
+                              className="p-2 text-foreground/40 hover:text-destructive transition-colors"
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-lg font-light text-primary">
+                            ₹{(itemTotal || 0).toLocaleString()}
+                          </p>
+                          {itemCustomizationsTotal > 0 && (
+                            <p className="text-xs text-foreground/50 font-light">
+                              incl. ₹
+                              {(
+                                itemCustomizationsTotal * item.quantity
+                              ).toLocaleString()}{" "}
+                              add-ons
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Order Summary */}
+              <motion.div
+                initial={{ opacity: 0, x: 30 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.8 }}
+                className="lg:col-span-1"
+              >
+                {/* Reward Points Card */}
+                {user && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6 }}
+                    className="mb-6"
+                  >
+                    <div className="relative overflow-hidden rounded-lg border border-primary/30 bg-gradient-to-br from-primary/5 via-background to-primary/10 p-6">
+                      <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl" />
+                      <div className="relative">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Sparkles className="text-primary" size={20} />
+                          <h3 className="text-sm font-light tracking-[0.15em] text-primary/70 uppercase">
+                            Reward Points
+                          </h3>
+                        </div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-4xl font-light text-primary tracking-tight">
+                            {user.rewardPoints || 0}
+                          </span>
+                          <span className="text-sm text-foreground/50 font-light">points</span>
+                        </div>
+                        <p className="text-xs text-foreground/50 font-light mt-3">
+                          Earn 10 points for every ₹1000 spent
+                        </p>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* Order Summary Card */}
+                <div className="luxury-card p-8 sticky top-32">
+                  <h3 className="text-xl font-light tracking-[0.1em] text-primary mb-6">
+                    Order Summary
+                  </h3>
+                  <div className="space-y-4 mb-6">
+                    <div className="flex justify-between text-foreground/60 font-light">
+                      <span>Subtotal</span>
+                      <span>₹{cartTotal.toLocaleString()}</span>
+                    </div>
+                    {customizationsTotal > 0 && (
+                      <div className="flex justify-between text-foreground/60 font-light">
+                        <span>Customizations</span>
+                        <span>₹{customizationsTotal.toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-foreground/60 font-light">
+                      <span>Delivery</span>
+                      <span>
+                        {deliveryFee === 0 ? "Free" : `₹${deliveryFee}`}
+                      </span>
+                    </div>
+                    {deliveryFee > 0 && (
+                      <p className="text-xs text-primary/60">
+                        Add ₹{(1000 - cartTotal).toLocaleString()} more for free
+                        delivery
+                      </p>
+                    )}
+                  </div>
+                  <div className="luxury-divider mb-6" />
+                  <div className="flex justify-between text-lg text-primary font-light mb-8">
+                    <span>Total</span>
+                    <span>₹{grandTotal.toLocaleString()}</span>
+                  </div>
+                  <Link to="/checkout">
+                    <Button variant="heroFilled" className="w-full">
+                      Continue to Checkout
+                    </Button>
+                  </Link>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+};
+
+export default Cart;
