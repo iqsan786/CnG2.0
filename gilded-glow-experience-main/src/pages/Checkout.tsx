@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useStore } from "@/contexts/StoreContext";
+import { useAuth } from "@/contexts/Authcontext";
 import { toast } from "sonner";
 
 interface CartItem {
@@ -29,6 +30,7 @@ const loadRazorpay = (): Promise<boolean> => {
 const Checkout = () => {
   const navigate = useNavigate();
   const { cart, clearCart } = useStore();
+  const { user } = useAuth();
 
   // Calculate totals including customizations
   const cartBaseTotal = cart.reduce(
@@ -53,6 +55,18 @@ const Checkout = () => {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const location = useLocation();
+
+  // Check if user is logged in using useEffect to avoid navigation during render
+  useEffect(() => {
+    if (!user) {
+      toast.error("Please sign up or login to complete your purchase");
+      navigate("/auth", { state: { from: location } });
+    }
+  }, [user, navigate, location]);
+
+  if (!user) return null;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;

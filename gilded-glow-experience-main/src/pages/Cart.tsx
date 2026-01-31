@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   ShoppingBag,
@@ -12,10 +13,21 @@ import {
   LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useStore } from "@/contexts/StoreContext";
 import { useAuth } from "@/contexts/Authcontext";
+import { toast } from "sonner";
 
 import candle1 from "@/assets/candle-1.jpg";
 import candle2 from "@/assets/candle-2.jpg";
@@ -37,8 +49,10 @@ const customizationLabels: Record<string, { name: string; icon: LucideIcon }> =
 };
 
 const Cart = () => {
+  const navigate = useNavigate();
   const { cart, removeFromCart, updateQuantity, cartTotal } = useStore();
   const { user } = useAuth();
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   // Calculate total including customizations
   const customizationsTotal = cart.reduce((total, item) => {
@@ -277,17 +291,64 @@ const Cart = () => {
                     <span>Total</span>
                     <span>₹{grandTotal.toLocaleString()}</span>
                   </div>
-                  <Link to="/checkout">
-                    <Button variant="heroFilled" className="w-full">
-                      Continue to Checkout
-                    </Button>
-                  </Link>
+                  <Button
+                    variant="heroFilled"
+                    className="w-full"
+                    onClick={() => {
+                      if (!user) {
+                        setShowAuthModal(true);
+                      } else {
+                        navigate("/checkout");
+                      }
+                    }}
+                  >
+                    Continue to Checkout
+                  </Button>
                 </div>
               </motion.div>
             </div>
           )}
         </div>
       </main>
+
+      <AlertDialog open={showAuthModal} onOpenChange={setShowAuthModal}>
+        <AlertDialogContent className="bg-background border-primary/20 max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-2xl font-light tracking-widest text-primary text-center">
+              SIGN IN REQUIRED
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-foreground/60 font-light text-center pt-4">
+              Please sign in or create an account to complete your purchase and earn reward points.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="luxury-divider my-6" />
+          <AlertDialogFooter className="flex-col sm:flex-col gap-3">
+            <Button
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={() => {
+                setShowAuthModal(false);
+                navigate("/auth", { state: { from: { pathname: "/checkout" }, mode: "login" } });
+              }}
+            >
+              Log In to My Account
+            </Button>
+            <Button
+              variant="luxuryOutline"
+              className="w-full flex items-center justify-center gap-2"
+              onClick={() => {
+                setShowAuthModal(false);
+                navigate("/auth", { state: { from: { pathname: "/checkout" }, mode: "signup" } });
+              }}
+            >
+              <Sparkles size={16} />
+              Create New Account (+10 Points)
+            </Button>
+            <AlertDialogCancel className="w-full border-none text-foreground/40 hover:text-foreground/60 hover:bg-transparent transition-colors">
+              Continue Shopping
+            </AlertDialogCancel>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Footer />
     </div>

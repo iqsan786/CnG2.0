@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,13 @@ import { useAuth } from "@/contexts/Authcontext";
 
 const Auth = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { loginUser } = useAuth();
 
-  const [isLogin, setIsLogin] = useState(true);
+  const from = location.state?.from?.pathname || "/";
+  const initialMode = location.state?.mode !== 'signup';
+
+  const [isLogin, setIsLogin] = useState(initialMode);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -74,7 +78,7 @@ const Auth = () => {
         toast.success("You've earned 10 reward points! ✨");
       }
 
-      navigate("/");
+      navigate(from, { replace: true });
     } catch (err: any) {
       toast.error(err.message || "Authentication failed");
     }
