@@ -24,6 +24,26 @@ const UserSchema = new mongoose.Schema(
       enum: ["user", "admin"],
       default: "user",
     },
+    rewardPoints: {
+      type: Number,
+      default: 10,
+    },
+    // Persist per-user cart and wishlist server-side
+    cart: [
+      {
+        id: String,
+        name: String,
+        price: Number,
+        quantity: Number,
+      },
+    ],
+    wishlist: [
+      {
+        id: String,
+        name: String,
+        price: Number,
+      },
+    ],
   },
   { timestamps: true },
 );

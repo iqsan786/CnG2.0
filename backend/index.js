@@ -3,20 +3,28 @@ const cors = require("cors");
 require("dotenv").config();
 
 const connectDB = require("./config/db");
-connectDB();
 
-const paymentRoutes = require("./routes/payment");
+const app = express(); // ✅ CREATE APP FIRST
 
-const app = express();
+// Middleware
 app.use(cors());
 app.use(express.json());
-const authRoutes = require("./routes/auth");
-app.use("/api/auth", authRoutes);
-const webhookRoutes = require("./routes/webhook");
-app.use("/api/payment/webhook", webhookRoutes);
 
-app.use("/api/payment", paymentRoutes);
+// Health check (SAFE)
+app.get("/health", (req, res) => {
+  res.json({ status: "OK" });
+});
 
+// Connect DB
+connectDB();
+
+// Routes
+app.use("/api/auth", require("./routes/auth"));
+app.use("/api/payment", require("./routes/payment"));
+app.use("/api/payment/webhook", require("./routes/webhook"));
+app.use("/api/user", require("./routes/user"));
+
+// Start server
 const PORT = 5000;
 app.listen(PORT, () => {
   console.log(`Backend running on port ${PORT}`);

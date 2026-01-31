@@ -2,6 +2,8 @@ const Razorpay = require("razorpay");
 const crypto = require("crypto");
 const router = require("express").Router();
 const Order = require("../models/order");
+const User = require("../models/user");
+const auth = require("../middleware/auth");
 const sendMail = require("../utils/sendmail");
 const { customerTemplate, adminTemplate } = require("../utils/emailTemplate");
 
@@ -10,8 +12,8 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET,
 });
 
-// Create order
-router.post("/create-order", async (req, res) => {
+// Create order (requires authentication)
+router.post("/create-order", auth, async (req, res) => {
   const { amount } = req.body;
 
   const order = await razorpay.orders.create({
@@ -23,8 +25,8 @@ router.post("/create-order", async (req, res) => {
   res.json(order);
 });
 
-// Verify payment
-router.post("/verify-payment", async (req, res) => {
+// Verify payment (requires authentication)
+router.post("/verify-payment", auth, async (req, res) => {
   const {
     razorpay_order_id,
     razorpay_payment_id,
@@ -59,11 +61,48 @@ router.post("/verify-payment", async (req, res) => {
     JSON.stringify(order.items[0].customizations, null, 2),
   );
 
-  // 📧 Send customer email
+  // 🎁 Award reward points based on purchase amount (BEFORE sending email)
+  let pointsData = null;
+  let userEmail = customer.email; // fallback to checkout email if something goes wrong
+
+  try {
+    const pointsEarned = Math.floor(amount / 1000) * 10;
+    console.log(`💰 Points calculation: amount=${amount}, pointsEarned=${pointsEarned}`);
+    console.log(`👤 Logged-in user ID: ${req.user.id}`);
+
+    if (pointsEarned > 0 && req.user && req.user.id) {
+      const result = await User.findByIdAndUpdate(
+        req.user.id,
+        { $inc: { rewardPoints: pointsEarned } },
+        { new: true }
+      );
+
+      if (result) {
+        console.log(`✨ Awarded ${pointsEarned} points to user ${result.email}`);
+        console.log(`✅ New point total: ${result.rewardPoints}`);
+        // Store points data to send in email
+        pointsData = {
+          pointsEarned,
+          totalPoints: result.rewardPoints
+        };
+        // Use logged-in user's email for order confirmation
+        userEmail = result.email;
+      } else {
+        console.log(`⚠️ User not found with ID: ${req.user.id}`);
+      }
+    } else {
+      console.log(`⚠️ No points awarded. pointsEarned=${pointsEarned}, userId=${req.user?.id}`);
+    }
+  } catch (err) {
+    console.error("❌ Error awarding points:", err);
+  }
+
+  // 📧 Send customer email to LOGGED-IN USER'S email (not checkout form email)
+  console.log(`📧 Sending order confirmation to logged-in user: ${userEmail}`);
   await sendMail({
-    to: customer.email,
+    to: userEmail,
     subject: "Your Gilded Glow Order is Confirmed ✨",
-    html: customerTemplate(order),
+    html: customerTemplate(order, pointsData),
   });
 
   // 📧 Send admin email
