@@ -58,8 +58,8 @@ const Navbar = () => {
         animate={{ y: 0 }}
         transition={{ duration: 0.8, ease: "easeOut" }}
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-700 ${isScrolled
-            ? "navbar-glass border-b border-primary/10"
-            : "bg-transparent"
+          ? "navbar-glass border-b border-primary/10"
+          : "bg-transparent"
           }`}
       >
         <div className="container mx-auto px-6 py-4">
@@ -116,20 +116,20 @@ const Navbar = () => {
                   {link.name}
                 </Link>
               ))}
-
-              {/* Reward Points Icon */}
-              {/* <Link
-              to="/rewards"
-              className="relative group flex items-center gap-1"
-            >
-              <Star
-                size={20}
-                className="text-primary fill-primary group-hover:scale-110 transition-transform duration-300"
-              />
-              <span className="text-sm text-primary font-light">
-                {rewardPoints}
-              </span>
-            </Link> */}
+              {user && (
+                <Link
+                  to="/rewards"
+                  className="relative group flex items-center gap-1"
+                >
+                  <Star
+                    size={20}
+                    className="text-primary fill-primary group-hover:scale-110 transition-transform duration-300"
+                  />
+                  <span className="text-sm text-primary font-light">
+                    {rewardPoints}
+                  </span>
+                </Link>
+              )}
 
               <Link to="/wishlist" className="relative group">
                 <Heart
@@ -176,12 +176,14 @@ const Navbar = () => {
 
             {/* Mobile Icons */}
             <div className="flex md:hidden items-center justify-end gap-3">
-              <Link to="/rewards" className="relative flex items-center gap-1">
-                <Star size={18} className="text-primary fill-primary" />
-                <span className="text-xs text-primary font-light">
-                  {rewardPoints}
-                </span>
-              </Link>
+              {user && (
+                <Link to="/rewards" className="relative flex items-center gap-1">
+                  <Star size={18} className="text-primary fill-primary" />
+                  <span className="text-xs text-primary font-light">
+                    {rewardPoints}
+                  </span>
+                </Link>
+              )}
               <Link to="/wishlist" className="relative">
                 <Heart size={20} className="text-foreground/80" />
                 {wishlist.length > 0 && (
@@ -222,13 +224,15 @@ const Navbar = () => {
                     {link.name}
                   </Link>
                 ))}
-                <Link
-                  to="/rewards"
-                  className="text-sm uppercase tracking-[0.2em] text-foreground/80 hover:text-primary transition-colors duration-500 font-light py-2 flex items-center gap-2"
-                >
-                  <Star size={16} className="text-primary fill-primary" />
-                  Rewards ({rewardPoints} pts)
-                </Link>
+                {user && (
+                  <Link
+                    to="/rewards"
+                    className="text-sm uppercase tracking-[0.2em] text-foreground/80 hover:text-primary transition-colors duration-500 font-light py-2 flex items-center gap-2"
+                  >
+                    <Star size={16} className="text-primary fill-primary" />
+                    Rewards ({rewardPoints} pts)
+                  </Link>
+                )}
                 {user ? (
                   <Button
                     variant="luxuryOutline"

@@ -34,7 +34,7 @@ interface StoreContextType {
   products: Product[];
   cart: CartItem[];
   wishlist: Product[];
-  addToCart: (product: Product) => void;
+  addToCart: (product: Product, customPrice?: number) => void;
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   addToWishlist: (product: Product) => void;
@@ -405,17 +405,21 @@ export const StoreProvider: React.FC<{ children: ReactNode }> = ({
     return Array.from(map.values());
   }
 
-  const addToCart = (product: Product) => {
+  const addToCart = (product: Product, customPrice?: number) => {
     setCart((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
+      // Use custom price if provided (e.g., for free rewards), otherwise use product's default price
+      const priceToUse = typeof customPrice === 'number' ? customPrice : product.price;
+
+      const existing = prev.find((item) => item.id === product.id && item.price === priceToUse);
+
       if (existing) {
         return prev.map((item) =>
-          item.id === product.id
+          (item.id === product.id && item.price === priceToUse)
             ? { ...item, quantity: item.quantity + 1 }
             : item,
         );
       }
-      return [...prev, { ...product, quantity: 1 }];
+      return [...prev, { ...product, price: priceToUse, quantity: 1 }];
     });
   };
 

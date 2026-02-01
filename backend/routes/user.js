@@ -45,4 +45,30 @@ router.post("/wishlist", auth, async (req, res) => {
   }
 });
 
+// Deduct reward points
+router.post("/deduct-points", auth, async (req, res) => {
+  try {
+    const { points } = req.body;
+    const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    if ((user.rewardPoints || 0) < points) {
+      return res.status(400).json({ message: "Insufficient reward points" });
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.id,
+      { $inc: { rewardPoints: -points } },
+      { new: true }
+    ).select("-password");
+
+    res.json({ success: true, user: updatedUser });
+  } catch (err) {
+    res.status(500).json({ message: "Failed to deduct points" });
+  }
+});
+
 module.exports = router;

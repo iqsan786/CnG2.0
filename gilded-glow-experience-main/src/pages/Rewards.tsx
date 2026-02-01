@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { useStore } from '@/contexts/StoreContext';
+import { useAuth } from '@/contexts/Authcontext';
+import { toast } from 'sonner';
+import { Lock } from 'lucide-react';
 
 import candle1 from '@/assets/candle-1.jpg';
 import candle2 from '@/assets/candle-2.jpg';
@@ -20,10 +23,8 @@ const imageMap: Record<string, string> = {
 
 const Rewards = () => {
   const { products, addToCart } = useStore();
-  
-  // Get user reward points from localStorage
-  const userData = localStorage.getItem('candlesngiggles-user');
-  const user = userData ? JSON.parse(userData) : null;
+  const { user, loginUser } = useAuth();
+
   const rewardPoints = user?.rewardPoints || 0;
 
   // Reward-eligible candles with points required
@@ -32,13 +33,44 @@ const Rewards = () => {
     pointsRequired: (index + 1) * 100 + 200, // 300, 400, 500, 600, 700, 800 points
   }));
 
-  const handleRedeem = (candle: typeof rewardCandles[0]) => {
+  const handleRedeem = async (candle: typeof rewardCandles[0]) => {
+    if (!user) {
+      toast.error("Please login to redeem rewards");
+      return;
+    }
+
     if (rewardPoints >= candle.pointsRequired) {
-      addToCart(candle);
-      // Deduct points (in real app, this would update backend)
-      if (user) {
-        const updatedUser = { ...user, rewardPoints: rewardPoints - candle.pointsRequired };
-        localStorage.setItem('candlesngiggles-user', JSON.stringify(updatedUser));
+      try {
+        const token = localStorage.getItem("token");
+        const response = await fetch("http://localhost:5000/api/user/deduct-points", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+          },
+          body: JSON.stringify({ points: candle.pointsRequired }),
+        });
+
+        if (!response.ok) {
+          const errorMsg = response.status === 404
+            ? "API endpoint not found. Please ensure the backend is restarted."
+            : `Server error: ${response.status}`;
+          toast.error(errorMsg);
+          return;
+        }
+
+        const result = await response.json();
+
+        if (result.success) {
+          addToCart(candle, 0); // Add to cart with price 0
+          if (result.user) loginUser(token || "", result.user); // Update local user state
+          toast.success(`${candle.name} added to cart for free! ✨`);
+        } else {
+          toast.error(result.message || "Failed to redeem points");
+        }
+      } catch (error) {
+        console.error("Redemption error:", error);
+        toast.error("An error occurred during redemption");
       }
     }
   };
@@ -107,7 +139,7 @@ const Rewards = () => {
               </div>
               <div className="luxury-card p-6 text-center">
                 <ShoppingBag size={28} className="text-primary mx-auto mb-4" />
-                <h3 className="text-foreground/80 font-light mb-2">Every ₹100 Spent</h3>
+                <h3 className="text-foreground/80 font-light mb-2">Every ₹1,000 Spent</h3>
                 <p className="text-primary text-2xl font-light">+10 Points</p>
               </div>
               <div className="luxury-card p-6 text-center">
@@ -140,15 +172,22 @@ const Rewards = () => {
                     transition={{ duration: 0.6, delay: index * 0.1 }}
                     className="luxury-card overflow-hidden group"
                   >
-                    <Link to={`/product/${candle.id}`}>
-                      <div className="aspect-square overflow-hidden">
+                    <div className="relative aspect-square overflow-hidden">
+                      <Link to={`/product/${candle.id}`}>
                         <img
                           src={imageSrc}
                           alt={candle.name}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                          className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${!canRedeem ? 'grayscale brightness-50' : ''}`}
                         />
-                      </div>
-                    </Link>
+                      </Link>
+
+                      {!canRedeem && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px]">
+                          <Lock className="text-white/80 mb-2" size={32} />
+                          <span className="text-white text-xs uppercase tracking-widest font-light">Locked</span>
+                        </div>
+                      )}
+                    </div>
                     <div className="p-6">
                       <h3 className="text-lg font-light tracking-[0.1em] text-primary mb-2">
                         {candle.name}
@@ -175,7 +214,7 @@ const Rewards = () => {
                           onClick={() => handleRedeem(candle)}
                           disabled={!canRedeem}
                         >
-                          {canRedeem ? 'Redeem' : 'Not Enough Points'}
+                          {canRedeem ? 'Add to Cart (Free)' : `Need ${candle.pointsRequired - rewardPoints} more pts`}
                         </Button>
                         <Link to={`/product/${candle.id}`}>
                           <Button variant="luxuryOutline" size="sm">

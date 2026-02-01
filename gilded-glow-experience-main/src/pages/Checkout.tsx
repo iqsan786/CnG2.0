@@ -30,7 +30,7 @@ const loadRazorpay = (): Promise<boolean> => {
 const Checkout = () => {
   const navigate = useNavigate();
   const { cart, clearCart } = useStore();
-  const { user } = useAuth();
+  const { user, loginUser } = useAuth();
 
   // Calculate totals including customizations
   const cartBaseTotal = cart.reduce(
@@ -163,6 +163,7 @@ const Checkout = () => {
         const result = await verifyRes.json();
 
         if (result.success) {
+          if (result.user) loginUser(token, result.user);
           clearCart();
           navigate("/payment-success");
         } else {

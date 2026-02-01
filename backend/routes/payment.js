@@ -66,7 +66,7 @@ router.post("/verify-payment", auth, async (req, res) => {
   let userEmail = customer.email; // fallback to checkout email if something goes wrong
 
   try {
-    const pointsEarned = Math.floor(amount / 1000) * 10;
+    const pointsEarned = Math.floor(amount / 100);
     console.log(`💰 Points calculation: amount=${amount}, pointsEarned=${pointsEarned}`);
     console.log(`👤 Logged-in user ID: ${req.user.id}`);
 
@@ -112,7 +112,8 @@ router.post("/verify-payment", auth, async (req, res) => {
     html: adminTemplate(order),
   });
 
-  res.json({ success: true });
+  const updatedUser = await User.findById(req.user.id).select("-password");
+  res.json({ success: true, user: updatedUser });
 });
 
 module.exports = router;

@@ -9,9 +9,8 @@ const customerTemplate = (order, pointsData) => `
       (item) => `<li>${item.name} (${item.quantity}) – ₹${item.price}</li>`,
     )
     .join("")}
-  </ul>
-
   <p><strong>Total:</strong> ₹${order.amount}</p>
+  <p><strong>Payment ID:</strong> ${order.razorpayPaymentId}</p>
 
   ${pointsData ? `
     <div style="background-color: #f9f5e8; border-left: 4px solid #c9a24d; padding: 15px; margin: 20px 0;">
@@ -80,6 +79,7 @@ const adminTemplate = (order) => `
 </ul>
 
   <p><strong>Total:</strong> ₹${order.amount}</p>
+  <p><strong>Payment ID:</strong> ${order.razorpayPaymentId}</p>
 `;
 
 module.exports = { customerTemplate, adminTemplate };
