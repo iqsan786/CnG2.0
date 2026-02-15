@@ -6,7 +6,6 @@ import {
   Clock,
   Flame,
   ArrowLeft,
-  Star,
   Music,
   Quote,
   Gift,
@@ -18,7 +17,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { useStore } from "@/contexts/StoreContext";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const customizationOptions = [
   {
@@ -54,29 +53,25 @@ const ProductDetail = () => {
     isInWishlist,
   } = useStore();
 
+  const product = products.find((p) => p.id === id);
+
+  const [selectedFragrance, setSelectedFragrance] = useState("");
   const [selectedCustomizations, setSelectedCustomizations] = useState<
     string[]
   >([]);
-  const [selectedFragrance, setSelectedFragrance] = useState("");
 
-  const product = products.find((p) => p.id === id);
+  useEffect(() => {
+    if (product?.fragrance) {
+      setSelectedFragrance(product.fragrance);
+    }
+  }, [product]);
 
-  if (!product) {
+  if (!product)
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p>Product not found</p>
+        Product not found
       </div>
     );
-  }
-
-  const inWishlist = isInWishlist(product.id);
-
-  const customizationsTotal = selectedCustomizations.reduce((total, cid) => {
-    const option = customizationOptions.find((o) => o.id === cid);
-    return total + (option?.price || 0);
-  }, 0);
-
-  const totalPrice = product.price + customizationsTotal;
 
   const toggleCustomization = (id: string) => {
     setSelectedCustomizations((prev) =>
@@ -84,23 +79,27 @@ const ProductDetail = () => {
     );
   };
 
+  const customizationsTotal = selectedCustomizations.reduce((total, cid) => {
+    const opt = customizationOptions.find((o) => o.id === cid);
+    return total + (opt?.price || 0);
+  }, 0);
+
+  const totalPrice = product.price + customizationsTotal;
+
   const handleAddToCart = () => {
-    const selectedCustomizationObjects = customizationOptions.filter((opt) =>
-      selectedCustomizations.includes(opt.id),
-    );
+    if (!selectedFragrance) {
+      toast.error("Please select a fragrance");
+      return;
+    }
 
     addToCart({
       ...product,
       selectedFragrance,
-      customizations: selectedCustomizationObjects, // ✅ full objects
+      customizations: selectedCustomizations,
       customizationsTotal,
     });
 
-    toast.success(`${product.name} added to cart`);
-  };
-
-  const handleWishlist = () => {
-    inWishlist ? removeFromWishlist(product.id) : addToWishlist(product);
+    toast.success("Added to cart ✨");
   };
 
   return (
@@ -114,7 +113,6 @@ const ProductDetail = () => {
           </Link>
 
           <div className="grid lg:grid-cols-2 gap-16">
-            {/* IMAGE */}
             <motion.img
               src={product.image}
               alt={product.name}
@@ -123,9 +121,8 @@ const ProductDetail = () => {
               animate={{ opacity: 1 }}
             />
 
-            {/* DETAILS */}
             <div>
-              {/* FRAGRANCE DROPDOWN */}
+              {/* FRAGRANCE */}
               <div className="mb-6">
                 <label className="block mb-2 text-sm">Select Fragrance</label>
                 <div className="relative">
@@ -135,34 +132,21 @@ const ProductDetail = () => {
                     className="w-full border rounded px-4 py-3 appearance-none bg-background"
                   >
                     <option value="">Choose a fragrance</option>
-                    {products.map((p) => (
-                      <option key={p.id} value={p.fragrance}>
-                        {p.fragrance}
-                      </option>
-                    ))}
+                    <option value="Citrus & Bergamot">Citrus & Bergamot</option>
+                    <option value="Rose & Musk">Rose & Musk</option>
+                    <option value="Oud & Black Pepper">
+                      Oud & Black Pepper
+                    </option>
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
 
-              <p className="text-2xl mb-6">
-                ₹{totalPrice}
-                {customizationsTotal > 0 && (
-                  <span className="text-sm text-muted-foreground">
-                    {" "}
-                    (incl ₹{customizationsTotal})
-                  </span>
-                )}
-              </p>
+              <p className="text-2xl mb-6">₹{totalPrice}</p>
 
-              <p className="mb-8 text-muted-foreground">
-                {product.description}
-              </p>
-
-              {/* INFO */}
               <div className="grid grid-cols-2 gap-4 mb-8">
                 <div className="flex items-center gap-3 border p-4 rounded">
-                  <Flame size={18} /> {product.fragrance}
+                  <Flame size={18} /> {selectedFragrance}
                 </div>
                 <div className="flex items-center gap-3 border p-4 rounded">
                   <Clock size={18} /> {product.burnTime}
@@ -171,6 +155,7 @@ const ProductDetail = () => {
 
               {/* CUSTOMIZATION */}
               <h3 className="mb-4 text-lg">Customize</h3>
+
               <div className="space-y-3 mb-8">
                 {customizationOptions.map((opt) => {
                   const Icon = opt.icon;
@@ -196,15 +181,9 @@ const ProductDetail = () => {
                 })}
               </div>
 
-              {/* ACTIONS */}
-              <div className="flex gap-4">
-                <Button className="flex-1" onClick={handleAddToCart}>
-                  <ShoppingBag size={18} /> Add to Cart
-                </Button>
-                <Button variant="outline" onClick={handleWishlist}>
-                  <Heart className={inWishlist ? "fill-primary" : ""} />
-                </Button>
-              </div>
+              <Button className="w-full" onClick={handleAddToCart}>
+                <ShoppingBag size={18} /> Add to Cart
+              </Button>
             </div>
           </div>
         </div>

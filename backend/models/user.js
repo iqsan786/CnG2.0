@@ -26,7 +26,7 @@ const UserSchema = new mongoose.Schema(
     },
     rewardPoints: {
       type: Number,
-      default: 10,
+      default: 100,
     },
     // Persist per-user cart and wishlist server-side
     cart: [

@@ -34,6 +34,7 @@ router.post("/verify-payment", auth, async (req, res) => {
     amount,
     customer,
     items,
+    redeemPoints,
   } = req.body;
 
   const body = razorpay_order_id + "|" + razorpay_payment_id;
@@ -66,7 +67,36 @@ router.post("/verify-payment", auth, async (req, res) => {
   let userEmail = customer.email; // fallback to checkout email if something goes wrong
 
   try {
-    const pointsEarned = Math.floor(amount / 100);
+    // 🔥 Deduct points if redeemPoints is true
+    if (redeemPoints && req.user && req.user.id) {
+      console.log(`💎 User requested to redeem 1000 points for ₹500 discount`);
+      const user = await User.findById(req.user.id);
+
+      if (!user) {
+        console.log(`⚠️ User not found with ID: ${req.user.id}`);
+        return res.status(400).json({
+          success: false,
+          message: "User not found"
+        });
+      }
+
+      if (user.rewardPoints < 1000) {
+        console.log(`⚠️ Insufficient points. User has ${user.rewardPoints}, needs 1000`);
+        return res.status(400).json({
+          success: false,
+          message: "Insufficient reward points"
+        });
+      }
+
+      // Deduct 1000 points
+      await User.findByIdAndUpdate(
+        req.user.id,
+        { $inc: { rewardPoints: -1000 } }
+      );
+      console.log(`✅ Deducted 1000 points from user ${user.email}`);
+    }
+
+    const pointsEarned = Math.floor(amount);
     console.log(`💰 Points calculation: amount=${amount}, pointsEarned=${pointsEarned}`);
     console.log(`👤 Logged-in user ID: ${req.user.id}`);
 

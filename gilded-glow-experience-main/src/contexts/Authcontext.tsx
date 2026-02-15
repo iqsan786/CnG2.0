@@ -12,6 +12,7 @@ interface AuthContextType {
   token: string | null;
   loginUser: (token: string, user: User) => void;
   logout: () => void;
+  addRewardPoints: (points: number) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -20,18 +21,30 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
-  // Load auth from localStorage on refresh
+  // ✅ Add reward points function
+  const addRewardPoints = (points: number) => {
+    if (!user) return;
+
+    const updatedUser: User = {
+      ...user,
+      rewardPoints: (user.rewardPoints || 0) + points,
+    };
+
+    setUser(updatedUser);
+    localStorage.setItem("user", JSON.stringify(updatedUser));
+  };
+
+  // ✅ Load auth from localStorage on refresh
   useEffect(() => {
     const storedToken = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
 
     if (storedToken && storedUser) {
       setToken(storedToken);
-      setToken(storedToken);
       try {
         setUser(JSON.parse(storedUser));
-      } catch (e) {
-        console.error("Failed to parse user from localStorage", e);
+      } catch (error) {
+        console.error("Failed to parse user from localStorage", error);
         localStorage.removeItem("user");
         localStorage.removeItem("token");
       }
@@ -54,7 +67,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loginUser, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, loginUser, logout, addRewardPoints }}
+    >
       {children}
     </AuthContext.Provider>
   );

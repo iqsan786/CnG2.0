@@ -31,6 +31,8 @@ const Checkout = () => {
   const navigate = useNavigate();
   const { cart, clearCart } = useStore();
   const { user, loginUser } = useAuth();
+  const location = useLocation();
+  const redeemPoints = location.state?.redeemPoints || false;
 
   // Calculate totals including customizations
   const cartBaseTotal = cart.reduce(
@@ -43,7 +45,8 @@ const Checkout = () => {
     0,
   );
   const deliveryFee = cartBaseTotal >= 1000 ? 0 : 40;
-  const grandTotal = cartBaseTotal + addOnsTotal + deliveryFee;
+  const pointsDiscount = redeemPoints && user && user.rewardPoints >= 1000 ? 1000 : 0;
+  const grandTotal = cartBaseTotal + addOnsTotal + deliveryFee - pointsDiscount;
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -55,8 +58,6 @@ const Checkout = () => {
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const location = useLocation();
 
   // Check if user is logged in using useEffect to avoid navigation during render
   useEffect(() => {
@@ -156,6 +157,7 @@ const Checkout = () => {
               amount: grandTotal,
               customer: formData,
               items: cart,
+              redeemPoints: redeemPoints,
             }),
           },
         );
@@ -312,6 +314,13 @@ const Checkout = () => {
                       {deliveryFee === 0 ? "Free" : `₹${deliveryFee}`}
                     </span>
                   </div>
+
+                  {pointsDiscount > 0 && (
+                    <div className="flex justify-between text-foreground/70 font-light">
+                      <span>Points Redemption (1,000 pts)</span>
+                      <span>-₹{pointsDiscount.toLocaleString()}</span>
+                    </div>
+                  )}
                 </div>
                 <div className="luxury-divider mb-6" />
                 <div className="flex justify-between text-lg text-primary font-light">

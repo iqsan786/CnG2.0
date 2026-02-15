@@ -8,6 +8,7 @@ import Navbar from "@/components/Navbar";
 import { toast } from "sonner";
 import { signup, login } from "@/utils/api";
 import { useAuth } from "@/contexts/Authcontext";
+import { Star } from "lucide-react";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ const Auth = () => {
     password: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -73,12 +75,11 @@ const Auth = () => {
 
       if (isLogin) {
         toast.success("Welcome back!");
+        navigate(from, { replace: true });
       } else {
-        toast.success(`Welcome, ${response.user.name}! 🎉`);
-        toast.success("You've earned 10 reward points! ✨");
+        // Show welcome modal for new signups
+        setShowWelcomeModal(true);
       }
-
-      navigate(from, { replace: true });
     } catch (err: any) {
       toast.error(err.message || "Authentication failed");
     }
@@ -173,6 +174,44 @@ const Auth = () => {
           </form>
         </motion.div>
       </main>
+
+      {/* ================= WELCOME MODAL ================= */}
+      {showWelcomeModal && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-6">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.4 }}
+            className="luxury-card p-10 w-full max-w-md text-center bg-background relative"
+          >
+            <div className="mb-6">
+              <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                <Star size={40} className="text-primary fill-primary" />
+              </div>
+              <h2 className="text-2xl md:text-3xl font-light tracking-[0.15em] text-primary mb-4">
+                Welcome! 🎉
+              </h2>
+              <p className="text-foreground/80 text-lg mb-2">
+                You've been rewarded with
+              </p>
+              <p className="text-4xl font-light text-primary mb-4">100 Reward Points!</p>
+              <p className="text-foreground/60 text-sm">
+                Shop candles to earn more points for excellent rewards
+              </p>
+            </div>
+            <Button
+              onClick={() => {
+                setShowWelcomeModal(false);
+                navigate(from, { replace: true });
+              }}
+              variant="heroFilled"
+              className="w-full"
+            >
+              OK
+            </Button>
+          </motion.div>
+        </div>
+      )}
     </div>
   );
 };

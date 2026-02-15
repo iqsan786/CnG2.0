@@ -53,7 +53,7 @@ export const products: Product[] = [
     name: "Crimson Romance",
     description:
       "A romantic blend of deep red roses and warm amber, perfect for intimate evenings.",
-    price: 500,
+    price: 300,
     image:
       "https://image2url.com/r2/default/images/1768666787057-dbc11afe-6809-481c-9ebe-b4f8d71f0cd1.jpeg",
     mood: "romantic",

@@ -13,6 +13,7 @@ import {
   LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -53,6 +54,7 @@ const Cart = () => {
   const { cart, removeFromCart, updateQuantity, cartTotal } = useStore();
   const { user } = useAuth();
   const [showAuthModal, setShowAuthModal] = useState(false);
+  const [redeemPoints, setRedeemPoints] = useState(false);
 
   // Calculate total including customizations
   const customizationsTotal = cart.reduce((total, item) => {
@@ -60,7 +62,8 @@ const Cart = () => {
   }, 0);
 
   const deliveryFee = cartTotal >= 1000 ? 0 : 40;
-  const grandTotal = cartTotal + customizationsTotal + deliveryFee;
+  const pointsDiscount = redeemPoints && user && user.rewardPoints >= 1000 ? 1000 : 0;
+  const grandTotal = cartTotal + customizationsTotal + deliveryFee - pointsDiscount;
 
   return (
     <div className="min-h-screen bg-background">
@@ -247,10 +250,12 @@ const Cart = () => {
                           <span className="text-4xl font-light text-primary tracking-tight">
                             {user.rewardPoints || 0}
                           </span>
-                          <span className="text-sm text-foreground/50 font-light">points</span>
+                          <span className="text-sm text-foreground/50 font-light">
+                            points
+                          </span>
                         </div>
                         <p className="text-xs text-foreground/50 font-light mt-3">
-                          Earn 10 points for every ₹1000 spent
+                          Earn 1 point for every ₹1 spent
                         </p>
                       </div>
                     </div>
@@ -284,12 +289,47 @@ const Cart = () => {
                         Add ₹{(1000 - cartTotal).toLocaleString()} more for free
                         delivery
                       </p>
+
                     )}
                   </div>
+
+                  {/* Points Redemption Checkbox */}
+                  {user && user.rewardPoints >= 1000 && cartTotal > 1000 && (
+                    <div className="mb-6 p-4 rounded-lg border border-primary/20 bg-primary/5">
+                      <div className="flex items-start gap-3">
+                        <Checkbox
+                          id="redeem-points"
+                          checked={redeemPoints}
+                          onCheckedChange={(checked) => setRedeemPoints(checked as boolean)}
+                          className="mt-0.5"
+                        />
+                        <div className="flex-1">
+                          <label
+                            htmlFor="redeem-points"
+                            className="text-sm font-light text-foreground cursor-pointer"
+                          >
+                            Redeem 1,000 points for ₹1,000 discount
+                          </label>
+                          <p className="text-xs text-foreground/50 font-light mt-1">
+                            You have {user.rewardPoints.toLocaleString()} points available
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="luxury-divider mb-6" />
-                  <div className="flex justify-between text-lg text-primary font-light mb-8">
-                    <span>Total</span>
-                    <span>₹{grandTotal.toLocaleString()}</span>
+                  <div className="space-y-3 mb-6">
+                    {pointsDiscount > 0 && (
+                      <div className="flex justify-between text-sm text-primary/80 font-light">
+                        <span>Points Redemption</span>
+                        <span>-₹{pointsDiscount.toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-lg text-primary font-light">
+                      <span>Total</span>
+                      <span>₹{grandTotal.toLocaleString()}</span>
+                    </div>
                   </div>
                   <Button
                     variant="heroFilled"
@@ -298,7 +338,7 @@ const Cart = () => {
                       if (!user) {
                         setShowAuthModal(true);
                       } else {
-                        navigate("/checkout");
+                        navigate("/checkout", { state: { redeemPoints } });
                       }
                     }}
                   >
@@ -318,7 +358,8 @@ const Cart = () => {
               SIGN IN REQUIRED
             </AlertDialogTitle>
             <AlertDialogDescription className="text-foreground/60 font-light text-center pt-4">
-              Please sign in or create an account to complete your purchase and earn reward points.
+              Please sign in or create an account to complete your purchase and
+              earn reward points.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="luxury-divider my-6" />
@@ -327,7 +368,9 @@ const Cart = () => {
               className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
               onClick={() => {
                 setShowAuthModal(false);
-                navigate("/auth", { state: { from: { pathname: "/checkout" }, mode: "login" } });
+                navigate("/auth", {
+                  state: { from: { pathname: "/checkout" }, mode: "login" },
+                });
               }}
             >
               Log In to My Account
@@ -337,7 +380,9 @@ const Cart = () => {
               className="w-full flex items-center justify-center gap-2"
               onClick={() => {
                 setShowAuthModal(false);
-                navigate("/auth", { state: { from: { pathname: "/checkout" }, mode: "signup" } });
+                navigate("/auth", {
+                  state: { from: { pathname: "/checkout" }, mode: "signup" },
+                });
               }}
             >
               <Sparkles size={16} />

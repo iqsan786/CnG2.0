@@ -1,5 +1,5 @@
 /**
- * Migration script to set rewardPoints = 10 for all existing users
+ * Migration script to set rewardPoints = 100 for all existing users
  * Run this once after deploying the reward points feature
  */
 
@@ -16,18 +16,18 @@ async function migrateRewardPoints() {
         // Update all users who don't have rewardPoints set
         const result = await User.updateMany(
             { rewardPoints: { $exists: false } },
-            { $set: { rewardPoints: 10 } }
+            { $set: { rewardPoints: 100 } }
         );
 
-        console.log(`✨ Updated ${result.modifiedCount} users with 10 reward points`);
+        console.log(`✨ Updated ${result.modifiedCount} users with 100 reward points`);
 
         // Also handle users with null or 0 rewardPoints
         const result2 = await User.updateMany(
             { $or: [{ rewardPoints: null }, { rewardPoints: 0 }] },
-            { $set: { rewardPoints: 10 } }
+            { $set: { rewardPoints: 100 } }
         );
 
-        console.log(`✨ Updated ${result2.modifiedCount} additional users with 10 reward points`);
+        console.log(`✨ Updated ${result2.modifiedCount} additional users with 100 reward points`);
 
         await mongoose.connection.close();
         console.log("✅ Migration complete");
